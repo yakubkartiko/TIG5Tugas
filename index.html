@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Geospatial Mashup TIG Acara 5</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <div class="logo-badge">GEO</div>
+    <div class="header-text">
+      <h1 class="site-title">Laboratorium Sistem Informasi Geografis</h1>
+      <p class="site-subtitle">Fakultas Geografi · Universitas Gadjah Mada</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="badge badge--osm">OpenStreetMap</span>
+    <span class="badge badge--leaflet">Leaflet 1.9.4</span>
+    <button class="theme-toggle" id="themeToggle" title="Toggle Light/Dark Mode">🌙</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="sidebar">
+
+    <!-- ══ DRAWING TOOLS (UNIFIED) ══ -->
+    <div class="sidebar-section">
+      <h2 class="sidebar-heading">Drawing Tools</h2>
+
+      <div class="type-tabs">
+        <button class="type-tab active" data-type="marker">📍 Titik</button>
+        <button class="type-tab" data-type="circle">⭕ Lingkaran</button>
+        <button class="type-tab" data-type="polygon">⬡ Polygon</button>
+        <button class="type-tab" data-type="polyline">〰 Garis</button>
+      </div>
+
+      <!-- TITIK -->
+      <div class="type-panel active" id="panel-marker">
+        <div class="input-method-row">
+          <button class="method-btn active" data-method="map">🖱 Dari Peta</button>
+          <button class="method-btn" data-method="manual">⌨ Koordinat</button>
+        </div>
+        <div class="method-panel active" id="marker-map">
+          <div class="draw-hint-inline">Klik di peta untuk meletakkan marker. Label bisa diisi sebelum klik.</div>
+          <input type="text" id="marker-map-label" class="coord-input full" placeholder="Nama / label (opsional)" />
+          <button class="tool-activate-btn" id="activateMarkerBtn">▶ Aktifkan</button>
+        </div>
+        <div class="method-panel" id="marker-manual">
+          <div class="input-row">
+            <input type="text" id="m-lat" class="coord-input" placeholder="Latitude (-7.666)" />
+            <input type="text" id="m-lng" class="coord-input" placeholder="Longitude (110.418)" />
+          </div>
+          <input type="text" id="m-label" class="coord-input full" placeholder="Nama / label (opsional)" />
+          <button class="add-btn" id="addMarkerBtn">+ Tambah Titik</button>
+        </div>
+      </div>
+
+      <!-- LINGKARAN -->
+      <div class="type-panel" id="panel-circle">
+        <div class="input-method-row">
+          <button class="method-btn active" data-method="map">🖱 Dari Peta</button>
+          <button class="method-btn" data-method="manual">⌨ Koordinat</button>
+        </div>
+        <div class="method-panel active" id="circle-map">
+          <div class="draw-hint-inline">Klik pusat → klik lagi untuk atur radius.</div>
+          <input type="text" id="circle-map-label" class="coord-input full" placeholder="Nama / label (opsional)" />
+          <button class="tool-activate-btn" id="activateCircleBtn">▶ Aktifkan</button>
+        </div>
+        <div class="method-panel" id="circle-manual">
+          <div class="input-row">
+            <input type="text" id="c-lat" class="coord-input" placeholder="Latitude" />
+            <input type="text" id="c-lng" class="coord-input" placeholder="Longitude" />
+          </div>
+          <input type="number" id="c-radius" class="coord-input full" placeholder="Radius (meter)" min="1" />
+          <input type="text" id="c-label" class="coord-input full" placeholder="Nama / label (opsional)" />
+          <button class="add-btn" id="addCircleBtn">+ Tambah Lingkaran</button>
+        </div>
+      </div>
+
+      <!-- POLYGON -->
+      <div class="type-panel" id="panel-polygon">
+        <div class="input-method-row">
+          <button class="method-btn active" data-method="map">🖱 Dari Peta</button>
+          <button class="method-btn" data-method="manual">⌨ Koordinat</button>
+        </div>
+        <div class="method-panel active" id="polygon-map">
+          <div class="draw-hint-inline">Klik titik-titik · Klik titik awal atau tekan Selesai untuk menutup polygon.</div>
+          <input type="text" id="polygon-map-label" class="coord-input full" placeholder="Nama polygon (opsional)" />
+          <!-- 50:50 grid — activate + finish -->
+          <div class="draw-actions">
+            <button class="tool-activate-btn" id="activatePolygonBtn" style="width:100%">▶ Aktifkan</button>
+            <button class="action-btn action-btn--finish" id="finishPolygonBtn" style="display:none">✓ Selesai</button>
+          </div>
+        </div>
+        <div class="method-panel" id="polygon-manual">
+          <p class="coord-hint">Min. 3 titik</p>
+          <div class="input-row">
+            <input type="text" id="pg-lat" class="coord-input" placeholder="Latitude" />
+            <input type="text" id="pg-lng" class="coord-input" placeholder="Longitude" />
+          </div>
+          <button class="add-btn add-btn--secondary" id="addPgPointBtn">+ Tambah Titik</button>
+          <div id="pgPointList" class="point-list"></div>
+          <input type="text" id="pg-label" class="coord-input full" placeholder="Nama polygon (opsional)" style="margin-top:4px" />
+          <button class="add-btn" id="finishPgBtn">✓ Buat Polygon</button>
+        </div>
+      </div>
+
+      <!-- GARIS -->
+      <div class="type-panel" id="panel-polyline">
+        <div class="input-method-row">
+          <button class="method-btn active" data-method="map">🖱 Dari Peta</button>
+          <button class="method-btn" data-method="manual">⌨ Koordinat</button>
+        </div>
+        <div class="method-panel active" id="polyline-map">
+          <div class="draw-hint-inline">Klik titik-titik · Tekan Selesai untuk menutup garis (min. 2 titik).</div>
+          <input type="text" id="polyline-map-label" class="coord-input full" placeholder="Nama garis (opsional)" />
+          <!-- 50:50 grid — activate + finish -->
+          <div class="draw-actions">
+            <button class="tool-activate-btn" id="activatePolylineBtn" style="width:100%">▶ Aktifkan</button>
+            <button class="action-btn action-btn--finish" id="finishPolylineBtn" style="display:none">✓ Selesai</button>
+          </div>
+        </div>
+        <div class="method-panel" id="polyline-manual">
+          <p class="coord-hint">Min. 2 titik</p>
+          <div class="input-row">
+            <input type="text" id="pl-lat" class="coord-input" placeholder="Latitude" />
+            <input type="text" id="pl-lng" class="coord-input" placeholder="Longitude" />
+          </div>
+          <button class="add-btn add-btn--secondary" id="addPlPointBtn">+ Tambah Titik</button>
+          <div id="plPointList" class="point-list"></div>
+          <input type="text" id="pl-label" class="coord-input full" placeholder="Nama garis (opsional)" style="margin-top:4px" />
+          <button class="add-btn" id="finishPlBtn">✓ Buat Garis</button>
+        </div>
+      </div>
+
+      <div id="coordError" class="coord-error" style="display:none"></div>
+
+      <!-- Global controls -->
+      <div class="draw-actions-global">
+        <button class="draw-btn--delete" id="deleteToolBtn">🗑 Hapus Objek</button>
+        <button class="btn-cancel" id="cancelBtn">✕ Batal</button>
+        <button class="btn-clear" id="clearAllBtn">Hapus Semua Objek</button>
+      </div>
+
+      <div id="drawHint" class="draw-hint" style="display:none"></div>
+    </div>
+
+    <!-- ══ PENGUKURAN ══ -->
+    <div class="sidebar-section">
+      <h2 class="sidebar-heading">Pengukuran</h2>
+
+      <div class="auto-measure-row">
+        <label class="toggle-label">
+          <span class="toggle-text">Auto-Ukur Objek</span>
+          <div class="toggle-switch">
+            <input type="checkbox" id="autoMeasureToggle" />
+            <span class="toggle-slider"></span>
+          </div>
+        </label>
+        <span class="toggle-hint" id="autoMeasureHint">Aktifkan lalu klik garis / polygon di peta</span>
+      </div>
+
+      <div class="measure-toolbar">
+        <button class="draw-btn" data-mode="measure-length">📏 Panjang</button>
+        <button class="draw-btn" data-mode="measure-area">⬛ Luas</button>
+      </div>
+      <div class="measure-unit-row">
+        <span class="coord-label">Satuan</span>
+        <select id="measureUnit" class="unit-select">
+          <optgroup label="Panjang">
+            <option value="m">Meter (m)</option>
+            <option value="km">Kilometer (km)</option>
+          </optgroup>
+          <optgroup label="Luas">
+            <option value="m2">m²</option>
+            <option value="km2">km²</option>
+            <option value="ha">Hektar (ha)</option>
+          </optgroup>
+        </select>
+      </div>
+      <div id="measureHint" class="draw-hint" style="display:none"></div>
+      <div id="measureResult" class="measure-result" style="display:none">
+        <span class="measure-label" id="measureResultLabel">Hasil</span>
+        <span class="measure-value" id="measureResultValue">—</span>
+      </div>
+      <button id="clearMeasureBtn" class="btn-cancel" style="width:100%;margin-top:6px">✕ Hapus Pengukuran</button>
+    </div>
+
+    <!-- ══ OBJEK DI PETA ══ -->
+    <div class="sidebar-section">
+      <h2 class="sidebar-heading">Objek di Peta</h2>
+      <ul class="layer-list" id="drawnList">
+        <p class="drawn-empty">Belum ada objek</p>
+      </ul>
+    </div>
+
+    <!-- ══ KURSOR ══ -->
+    <div class="sidebar-section">
+      <h2 class="sidebar-heading">Kursor</h2>
+      <div class="coord-box">
+        <div class="coord-row"><span class="coord-label">Lat</span><span class="coord-value" id="curLat">—</span></div>
+        <div class="coord-row"><span class="coord-label">Lng</span><span class="coord-value" id="curLng">—</span></div>
+        <div class="coord-row"><span class="coord-label">Zoom</span><span class="coord-value" id="curZoom">14</span></div>
+      </div>
+    </div>
+
+    <!-- ══ BASEMAP ══ -->
+    <div class="sidebar-section">
+      <h2 class="sidebar-heading">Basemap</h2>
+      <div class="basemap-options">
+        <button class="basemap-btn active" data-basemap="carto">CARTO Voyager</button>
+        <button class="basemap-btn" data-basemap="cartodark">CARTO Dark</button>
+        <button class="basemap-btn" data-basemap="osm">OSM Standard</button>
+        <button class="basemap-btn" data-basemap="topo">OpenTopoMap</button>
+        <button class="basemap-btn" data-basemap="satellite">Esri Satellite</button>
+      </div>
+    </div>
+
+  </aside>
+
+  <div class="map-wrapper">
+    <div id="map"></div>
+    <div class="map-overlay-label">Sragen · Indonesia</div>
+  </div>
+</main>
+
+<footer class="footer">
+  <span>Praktikum Teknologi Informasi Geospasial</span>
+  <span class="footer-divider">|</span>
+  <span>Yakub Kartiko Utomo · 23/520196/GE/10268</span>
+  <span class="footer-divider">|</span>
+  <span>Data © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors</span>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
